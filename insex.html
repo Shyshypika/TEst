@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Gizmo HTML Extractor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--text); padding: 20px;
+    }
+    .container {
+      width: 100%; max-width: 600px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 32px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { margin: 0 0 24px; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: #cbd5e1; }
+    input, textarea {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.95rem; margin-bottom: 16px;
+    }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--accent);
+      color: white; font-weight: 600; font-size: 1rem; cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 0.9rem;
+      background: #0f172a; border: 1px solid var(--border); display: none; word-break: break-all;
+    }
+    .status.show { display: block; }
+    .divider {
+      text-align: center; margin: 24px 0; color: var(--muted); font-size: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Pocket Gizmo HTML Extractor</h1>
+    <p>Paste a public <strong>madewithpocket.com</strong> share link or a direct <strong>fbsbx.com</strong> gizmo iframe URL to extract and download a clean, self-hostable HTML file.</p>
+
+    <label for="urlInput">Gizmo Share Link or Iframe URL</label>
+    <input type="url" id="urlInput" placeholder="https://madewithpocket.com..." />
+
+    <label for="fileName">Output Filename</label>
+    <input type="text" id="fileName" value="gizmo.html" />
+
+    <button id="extractBtn">Extract & Download HTML</button>
+
+    <div id="status" class="status"></div>
+
+    <div class="divider">Fallback: Manual Source Cleaner</div>
+    <p style="margin-bottom: 10px; font-size: 0.85rem;">If Meta's session token blocks automatic fetching, paste the raw HTML from <strong>View Page Source (Ctrl+U)</strong> below to strip Meta's sandbox restrictions and download it:</p>
+    <textarea id="rawHtml" rows="4" placeholder="Paste raw HTML source here..."></textarea>
+    <button id="cleanBtn" style="background: #475569;">Clean & Download Pasted HTML</button>
+  </div>
+
+  <script>
+    const statusBox = document.getElementById('status');
+    const urlInput = document.getElementById('urlInput');
+    const fileNameInput = document.getElementById('fileName');
+
+    function setStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.style.color = isError ? '#f87171' : '#38bdf8';
+      statusBox.classList.add('show');
+    }
+
+    function cleanGizmoHtml(html) {
+      // Remove Meta CSP tags that can block framing on your own site
+      return html.replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, '');
+    }
+
+    function triggerDownload(content, filename) {
+      const name = filename.endsWith('.html') ? filename : `${filename}.html`;
+      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function fetchViaProxy(targetUrl) {
+      const proxyUrl = `https://allorigins.win{encodeURIComponent(targetUrl)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error(`Proxy returned status ${res.status}`);
+      return await res.text();
+    }
+
+    document.getElementById('extractBtn').addEventListener('click', async () => {
+      const rawUrl = urlInput.value.trim();
+      if (!rawUrl) return setStatus('Please paste a valid URL first.', true);
+
+      const btn = document.getElementById('extractBtn');
+      btn.disabled = true;
+      setStatus('Resolving gizmo source...');
+
+      try {
+        let gizmoIframeUrl = rawUrl;
+
+        // If user pasted a madewithpocket.com link, locate the inner fbsbx.com iframe URL
+        if (!rawUrl.includes('fbsbx.com')) {
+          setStatus('Fetching Pocket page to find inner sandbox iframe...');
+          const pageHtml = await fetchViaProxy(rawUrl);
+          const match = pageHtml.match(/https:\/\/[^"'\s]+-gizmo\.apps\.fbsbx\.com\/[^"'\s]+/i);
+          if (!match) {
+            throw new Error('Could not find an fbsbx.com gizmo iframe. Make sure the post is Public, or paste the direct iframe URL.');
+          }
+          gizmoIframeUrl = match[0].replace(/&amp;/g, '&');
+        }
+
+        setStatus('Downloading raw gizmo HTML...');
+        const rawGizmoHtml = await fetchViaProxy(gizmoIframeUrl);
+        const cleanedHtml = cleanGizmoHtml(rawGizmoHtml);
+
+        triggerDownload(cleanedHtml, fileNameInput.value.trim() || 'gizmo.html');
+        setStatus('Success! Clean HTML file downloaded.');
+      } catch (err) {
+        setStatus(`Notice: ${err.message} — If Meta blocked the proxy request, open the gizmo in a new tab, press Ctrl+U, and use the Fallback box below.`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('cleanBtn').addEventListener('click', () => {
+      const raw = document.getElementById('rawHtml').value.trim();
+      if (!raw) return setStatus('Paste the raw HTML source into the box first.', true);
+      const cleaned = cleanGizmoHtml(raw);
+      triggerDownload(cleaned, fileNameInput.value.trim() || 'gizmo.html');
+      setStatus('Cleaned and downloaded pasted HTML!');
+    });
+  </script>
+</body>
+</html>
