@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pocket Gizmo HTML Extractor</title>
+  <title>Pocket Gizmo URL Extractor</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,169 +13,208 @@
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --border: #334155;
+      --success: #10b981;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: var(--bg); color: var(--text); padding: 20px;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
     }
     .container {
-      width: 100%; max-width: 640px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 32px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4);
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
-    h1 { margin: 0 0 8px; font-size: 1.5rem; }
-    p { margin: 0 0 20px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; color: #cbd5e1; }
-    input, textarea {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0f172a; color: var(--text); font-size: 0.92rem; margin-bottom: 16px;
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
     }
-    input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
-    button, .bookmarklet-btn {
-      display: inline-block; width: 100%; padding: 13px; border: none; border-radius: 10px;
-      background: var(--accent); color: white; font-weight: 600; font-size: 0.95rem;
-      cursor: pointer; transition: 0.2s; text-align: center; text-decoration: none;
+    p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.4;
     }
-    button:hover, .bookmarklet-btn:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .bookmarklet-box {
-      background: #0f172a; border: 1px dashed var(--accent); border-radius: 12px;
-      padding: 16px; margin-bottom: 24px;
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      color: #cbd5e1;
     }
-    .bookmarklet-btn { background: #10b981; width: auto; padding: 10px 18px; font-size: 0.9rem; }
-    .bookmarklet-btn:hover { background: #059669; }
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin: 14px 0 22px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #334155;
+    }
+    button.secondary:hover {
+      background: #475569;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .status {
-      margin-top: 16px; padding: 12px; border-radius: 8px; font-size: 0.9rem;
-      background: #0f172a; border: 1px solid var(--border); display: none; word-break: break-all;
+      font-size: 0.85rem;
+      color: var(--success);
+      align-self: center;
+      margin-left: 4px;
     }
-    .status.show { display: block; }
-    .divider {
-      text-align: center; margin: 24px 0; color: var(--muted); font-size: 0.8rem;
-      text-transform: uppercase; letter-spacing: 0.08em;
+    .error {
+      color: #f87171;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Pocket Gizmo HTML Extractor</h1>
-    <p>Extract and clean any Meta Pocket gizmo into a single, self-hostable HTML file.</p>
+    <h1>Pocket Gizmo Iframe URL Extractor</h1>
+    <p>Paste the copied <code>&lt;iframe ...&gt;</code> tag from DevTools below. It will automatically extract and decode the complete URL.</p>
 
-    <div class="bookmarklet-box">
-      <label style="color: #34d399; margin-bottom: 6px;">Method 1: 1-Click Bookmarklet (Recommended)</label>
-      <p style="margin-bottom: 12px; font-size: 0.85rem;">Drag this green button to your browser's Bookmarks Bar. When viewing any gizmo on <strong>madewithpocket.com</strong>, click it to automatically extract and download the unified HTML:</p>
-      <a id="bmLink" class="bookmarklet-btn" href="#">Download Pocket Gizmo</a>
+    <label for="iframeInput">1. Paste &lt;iframe&gt; HTML</label>
+    <textarea id="iframeInput" rows="5" placeholder='<iframe class="w-full h-full" src="about:sanitized..." ...></iframe>'></textarea>
+
+    <div class="actions">
+      <button id="extractBtn">Extract URL</button>
+      <button id="clearBtn" class="secondary">Clear</button>
     </div>
 
-    <div class="divider">Method 2: Paste Iframe URL</div>
+    <label for="urlOutput">2. Clean Extracted URL</label>
+    <textarea id="urlOutput" rows="4" readonly placeholder="Your clean URL will appear here..."></textarea>
 
-    <label for="urlInput">Direct <code>fbsbx.com</code> Gizmo Iframe URL</label>
-    <input type="url" id="urlInput" placeholder="about:sanitized..." />
-
-    <label for="fileName">Output Filename</label>
-    <input type="text" id="fileName" value="gizmo.html" />
-
-    <button id="extractBtn">Fetch, Clean & Download HTML</button>
-
-    <div id="status" class="status"></div>
-
-    <div class="divider">Method 3: Paste Raw Source (Ctrl+U)</div>
-    <textarea id="rawHtml" rows="4" placeholder="Paste raw HTML from View Page Source here..."></textarea>
-    <button id="cleanBtn" style="background: #475569;">Clean & Download Pasted HTML</button>
+    <div class="actions">
+      <button id="copyBtn" disabled>Copy URL</button>
+      <button id="openBtn" class="secondary" disabled>Open in New Tab</button>
+      <span id="statusMsg" class="status"></span>
+    </div>
   </div>
 
   <script>
-    const statusBox = document.getElementById('status');
-    const urlInput = document.getElementById('urlInput');
-    const fileNameInput = document.getElementById('fileName');
+    const iframeInput = document.getElementById('iframeInput');
+    const urlOutput = document.getElementById('urlOutput');
+    const extractBtn = document.getElementById('extractBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const openBtn = document.getElementById('openBtn');
+    const statusMsg = document.getElementById('statusMsg');
 
-    // Build dynamic bookmarklet that cleans and downloads right from the active Pocket tab
-    const bmCode = `javascript:(async()=>{
-      const f = document.querySelector('iframe[src*="fbsbx.com"]');
-      if (!f) return alert('No Pocket gizmo iframe found. Wait for the gizmo to finish loading first.');
-      const cleanName = (document.title.split('·')[0].trim().replace(/[^a-z0-9]+/gi, '_').toLowerCase() || 'gizmo') + '.html';
-      try {
-        const res = await fetch(f.src);
-        let html = await res.text();
-        html = html.replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, '');
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = cleanName;
-        a.click();
-        URL.revokeObjectURL(a.href);
-      } catch (e) {
-        window.open(f.src, '_blank');
-        alert('Opened standalone gizmo in a new tab. Press Ctrl+U to view source and copy/paste it into your GitHub extractor!');
+    function showStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.className = isError ? 'status error' : 'status';
+      if (!isError && msg) {
+        setTimeout(() => { statusMsg.textContent = ''; }, 2500);
       }
-    })();`;
-    document.getElementById('bmLink').href = bmCode.replace(/\s+/g, ' ');
-
-    function setStatus(msg, isError = false) {
-      statusBox.textContent = msg;
-      statusBox.style.color = isError ? '#f87171' : '#38bdf8';
-      statusBox.classList.add('show');
     }
 
-    function cleanGizmoHtml(html) {
-      return html.replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, '');
-    }
-
-    function triggerDownload(content, filename) {
-      const name = filename.endsWith('.html') ? filename : `${filename}.html`;
-      const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    }
-
-    async function fetchWithFallbacks(targetUrl) {
-      const proxies = [
-        `https://allorigins.win{encodeURIComponent(targetUrl)}`,
-        `https://corsproxy.io{encodeURIComponent(targetUrl)}`
-      ];
-      for (const proxy of proxies) {
-        try {
-          const res = await fetch(proxy);
-          if (res.ok) {
-            const text = await res.text();
-            if (text && text.includes('<html')) return text;
-          }
-        } catch (e) {}
+    function extractUrl() {
+      const raw = iframeInput.value.trim();
+      if (!raw) {
+        urlOutput.value = '';
+        copyBtn.disabled = true;
+        openBtn.disabled = true;
+        showStatus('');
+        return;
       }
-      throw new Error('Meta blocked external proxy access for this token. Use Method 1 (Bookmarklet) or Method 3 (Ctrl+U).');
+
+      // Use the browser's built-in HTML parser to safely extract and decode the src attribute
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'text/html');
+      const iframe = doc.querySelector('iframe');
+
+      let cleanUrl = '';
+
+      if (iframe && iframe.getAttribute('src')) {
+        cleanUrl = iframe.getAttribute('src');
+      } else {
+        // Fallback regex in case only a partial snippet with src="..." was pasted
+        const match = raw.match(/src\s*=\s*["']([^"']+)["']/i);
+        if (match && match[1]) {
+          const decoder = document.createElement('textarea');
+          decoder.innerHTML = match[1];
+          cleanUrl = decoder.value;
+        }
+      }
+
+      if (cleanUrl) {
+        urlOutput.value = cleanUrl;
+        copyBtn.disabled = false;
+        openBtn.disabled = false;
+        showStatus('URL extracted!');
+      } else {
+        urlOutput.value = '';
+        copyBtn.disabled = true;
+        openBtn.disabled = true;
+        showStatus('Could not find a src="..." attribute in that snippet.', true);
+      }
     }
 
-    document.getElementById('extractBtn').addEventListener('click', async () => {
-      const rawUrl = urlInput.value.trim().replace(/&amp;/g, '&');
-      if (!rawUrl) return setStatus('Please paste a valid URL first.', true);
+    // Automatically extract as soon as you paste or type
+    iframeInput.addEventListener('input', extractUrl);
+    extractBtn.addEventListener('click', extractUrl);
 
-      const btn = document.getElementById('extractBtn');
-      btn.disabled = true;
-      setStatus('Fetching and cleaning gizmo HTML...');
+    clearBtn.addEventListener('click', () => {
+      iframeInput.value = '';
+      urlOutput.value = '';
+      copyBtn.disabled = true;
+      openBtn.disabled = true;
+      showStatus('');
+      iframeInput.focus();
+    });
 
+    copyBtn.addEventListener('click', async () => {
+      if (!urlOutput.value) return;
       try {
-        const rawHtml = await fetchWithFallbacks(rawUrl);
-        const cleaned = cleanGizmoHtml(rawHtml);
-        triggerDownload(cleaned, fileNameInput.value.trim() || 'gizmo.html');
-        setStatus('Success! Clean HTML downloaded.');
+        await navigator.clipboard.writeText(urlOutput.value);
+        showStatus('Copied to clipboard!');
       } catch (err) {
-        setStatus(err.message, true);
-      } finally {
-        btn.disabled = false;
+        urlOutput.select();
+        document.execCommand('copy');
+        showStatus('Copied to clipboard!');
       }
     });
 
-    document.getElementById('cleanBtn').addEventListener('click', () => {
-      const raw = document.getElementById('rawHtml').value.trim();
-      if (!raw) return setStatus('Paste the raw HTML source into the box first.', true);
-      const cleaned = cleanGizmoHtml(raw);
-      triggerDownload(cleaned, fileNameInput.value.trim() || 'gizmo.html');
-      setStatus('Cleaned and downloaded pasted HTML!');
+    openBtn.addEventListener('click', () => {
+      if (!urlOutput.value) return;
+      window.open(urlOutput.value, '_blank', 'noopener,noreferrer');
     });
   </script>
 </body>
